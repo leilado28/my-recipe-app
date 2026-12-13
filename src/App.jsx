@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
+import MenuView from "./MenuView.jsx";
 
 // ── SUPABASE CONFIG ───────────────────────────────────────────────────────────
 // Set these in your Vercel environment variables:
@@ -285,7 +286,7 @@ const CSS = `
 
 const EMOJIS = ["🍽️","🥗","🥩","🐟","🍳","🌮","🍜","🥣","🍤","🫙","🥙","🍧","🥦","🍱","🫕","🍲","🥘","🫔","🧆","🥚","🥑","🍣","🥞","🍛","🫶"];
 const METHODS = ["All","Baked","Grilled","Stir-fried","Pan-fried","Boiled","Raw/Poached","Frozen"];
-const ORIGINS = ["All","Western","Asian","Mediterranean","Japanese","Mexican","Nordic","Asian-Fusion"];
+const ORIGINS = ["All","Western","Asian","Mediterranean","Japanese","Mexican","Nordic","Asian-Fusion","Korean","Vietnamese","Chinese"];
 const TYPES = ["All","Savory","Dessert"];
 const MEALS = ["Breakfast","Lunch","Dinner"];
 const DAY_NAMES = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -385,6 +386,39 @@ const INITIAL_RECIPES = [
   {id:10,emoji:"🫙",image:{type:'emoji',emoji:'🫙'},name:"Salmon Salad Bowl",calories:320,protein:38,carbs:15,fat:13,cookMethod:"Raw/Poached",origin:"Nordic",type:"Savory",ingredientCount:8,prepTime:20,ingredients:[{n:"Salmon fillet",q:"150g"},{n:"Mixed greens",q:"2 cups"},{n:"Avocado",q:"¼ pcs"},{n:"Cucumber",q:"½ cup"},{n:"Radish",q:"4 pcs"},{n:"Capers",q:"1 tbsp"},{n:"Lemon juice",q:"1 tbsp"},{n:"Dijon mustard",q:"1 tsp"}],steps:["Poach salmon 8 mins, flake.","Arrange greens in bowl.","Slice avocado, cucumber, radish.","Make dressing with lemon + dijon + water.","Assemble bowl, drizzle dressing."],tags:["Omega-3","Gluten-Free"]},
   {id:11,emoji:"🥙",image:{type:'emoji',emoji:'🥙'},name:"Black Bean Tacos",calories:310,protein:16,carbs:42,fat:8,cookMethod:"Pan-fried",origin:"Mexican",type:"Savory",ingredientCount:9,prepTime:15,ingredients:[{n:"Black beans",q:"1 can"},{n:"Corn tortillas (small)",q:"3 pcs"},{n:"Red cabbage",q:"1 cup"},{n:"Avocado",q:"⅓ pcs"},{n:"Lime juice",q:"1 tbsp"},{n:"Cumin",q:"1 tsp"},{n:"Greek yogurt",q:"3 tbsp"},{n:"Salsa",q:"3 tbsp"},{n:"Cilantro",q:"¼ cup"}],steps:["Warm and season black beans with cumin.","Shred red cabbage, toss with lime.","Warm tortillas.","Build tacos: beans, cabbage, avocado.","Top with yogurt, salsa, cilantro."],tags:["Vegetarian","Budget-Friendly"]},
   {id:12,emoji:"🍧",image:{type:'emoji',emoji:'🍧'},name:"Frozen Yogurt Bark",calories:150,protein:8,carbs:22,fat:2,cookMethod:"Frozen",origin:"Western",type:"Dessert",ingredientCount:5,prepTime:10,ingredients:[{n:"Greek yogurt (0%)",q:"2 cups"},{n:"Honey",q:"2 tbsp"},{n:"Mixed berries",q:"1 cup"},{n:"Granola",q:"¼ cup"},{n:"Chia seeds",q:"1 tsp"}],steps:["Spread yogurt on parchment-lined tray.","Drizzle honey, scatter berries, granola.","Sprinkle chia seeds.","Freeze 2+ hours.","Break into shards and serve."],tags:["Dessert","Meal Prep"]},
+];
+
+// ── STARTER RECIPES (added once to existing saved data, matched by id) ─────────
+const SR=(id,emoji,name,origin,cookMethod,prepTime,calories,protein,carbs,fat,ingredients,steps,tags)=>({id,emoji,image:{type:'emoji',emoji},name,calories,protein,carbs,fat,cookMethod,origin,type:"Savory",ingredientCount:ingredients.length,prepTime,ingredients:ingredients.map(([n,q])=>({n,q})),steps,tags:["Custom",...tags]});
+const STARTER_RECIPES=[
+  SR(201,"🍢","Fish Cake Broth (Oden-style)","Japanese","Boiled",30,260,17,24,6,
+    [["Fish cake (odeng)","300g"],["Daikon","1 small, in thick rounds"],["Dried kelp (kombu)","10 cm"],["Dried anchovies","8 pcs"],["Soy sauce (1 tbsp)","1 tbsp"],["Mirin (1 tbsp)","1 tbsp"],["Scallion","2 stalks"]],
+    ["Simmer kelp and anchovies in 5 cups water for 15 mins, then strain.","Add daikon and simmer until soft, 15 mins.","Pour hot water over the fish cakes to rinse off excess oil.","Add fish cakes, soy sauce and mirin to the broth and simmer 5-8 mins.","Thread fish cakes on skewers if you like and serve in the broth with scallion."],
+    ["Low Calorie","Serves 2"]),
+  SR(202,"🍲","Korean Fish Cake Soup (Eomuk-guk)","Korean","Boiled",25,240,16,22,6,
+    [["Fish cake (odeng)","250g"],["Daikon","150g, sliced thin"],["Dried anchovies","8 pcs"],["Dried kelp (kombu)","1 piece"],["Garlic","2 cloves, minced"],["Soy sauce (1 tbsp)","1 tbsp"],["Scallion","2 stalks"],["Black pepper","to taste"]],
+    ["Boil anchovies and kelp in 6 cups water for 10-15 mins, remove kelp and strain.","Add radish and boil until translucent, about 5 mins.","Blanch the fish cakes in boiling water, drain, and cut into bite-size pieces.","Add garlic and soy sauce to the broth, then the fish cakes, and boil a few more mins.","Season with salt and pepper, add scallion and serve hot."],
+    ["Maangchi-style","Low Calorie","Serves 2"]),
+  SR(203,"🍖","Sườn Xào Chua Ngọt (Sweet & Sour Pork Ribs)","Vietnamese","Pan-fried",45,420,31,18,22,
+    [["Pork ribs","800g loin ribs (sườn thăn)"],["Tomato","2 large, in wedges"],["Fish sauce (1 tbsp)","2 tbsp"],["Honey (1 tbsp)","1 tbsp"],["Sugar (1 tbsp)","2 tbsp"],["Rice vinegar","2 tbsp"],["Oyster sauce (1 tbsp)","1 tbsp"],["Shallot","3-4 bulbs, sliced"],["Black pepper","to taste"],["Cilantro","a handful"]],
+    ["Cut ribs into pieces, blanch 2-3 mins and rinse.","Mix fish sauce, honey, sugar, vinegar, oyster sauce and 10 tbsp water.","Brown the shallots, then sear the ribs until golden.","Add tomato and the sauce. Cover and simmer on low 25-30 mins, turning, until tender and sticky.","Finish with pepper and cilantro. Serve with rice."],
+    ["Serves 4"]),
+  SR(204,"🥬","Rau Muống Xào Tỏi (Garlic Water Spinach)","Vietnamese","Stir-fried",10,110,4,8,7,
+    [["Water spinach","400g, cut in 6 cm lengths"],["Garlic","5 cloves, smashed"],["Cooking oil (1 tbsp)","1 tbsp"],["Fish sauce (1 tbsp)","1 tsp"]],
+    ["Heat oil in a wok over high heat and fry garlic 15 secs.","Add stems first, then leaves. Toss on high heat 1-2 mins.","Season with fish sauce and serve right away, still bright green.","No water spinach? Bok choy or regular spinach works too."],
+    ["Quick","Serves 2"]),
+  SR(205,"🥬","Garlic Stir-fried Chinese Cabbage","Chinese","Stir-fried",10,115,4,9,7,
+    [["Napa cabbage","400g, chopped"],["Garlic","3 cloves"],["Cooking oil (1 tbsp)","1 tbsp"],["Soy sauce (1 tbsp)","1 tbsp"],["Rice vinegar","1 tsp"],["Sesame oil (1 tsp)","½ tsp"],["Black pepper","pinch"]],
+    ["Fry garlic in oil on high heat for 15 secs.","Add the thick white parts of the cabbage, 1 min, then the leaves.","Stir in soy sauce and vinegar and cook until just wilted, 2-3 mins.","Finish with sesame oil and pepper."],
+    ["Quick","Vegan","Serves 2"]),
+  SR(206,"🍚","Beef Rice Bowl with Onsen Egg","Japanese","Pan-fried",20,595,32,52,24,
+    [["Beef (thin sliced)","120g"],["Onion","½ , sliced"],["Soy sauce (1 tbsp)","1½ tbsp"],["Mirin (1 tbsp)","1 tbsp"],["Sugar (1 tbsp)","1 tsp"],["Short-grain rice (1 cup)","¾ cup cooked"],["Eggs (2)","1 egg"],["Scallion","1 stalk"],["Pickled ginger","a little"]],
+    ["Simmer onion with soy sauce, mirin, sugar and 3 tbsp water for 4 mins.","Add beef and cook until just done, 2-3 mins.","Onsen egg: boil 4 cups water, take off heat, stir in 1 cup cold water, lower in the egg, cover 12-14 mins.","Spoon beef over rice, top with the egg, scallion and pickled ginger."],
+    ["Serves 1"]),
+  SR(207,"🍝","Mentaiko Pasta with Bacon & Nori","Japanese","Boiled",15,530,26,52,22,
+    [["Thin spaghetti (75g dry)","75g dry"],["Mentaiko","40g, skin removed"],["Butter (1 tbsp)","1 tbsp"],["Bacon","2 slices"],["Nori","¼ sheet, shredded"],["Soy sauce (1 tbsp)","1 tsp"]],
+    ["Cook the pasta, reserving ¼ cup of the water.","Crisp the bacon and chop.","Mix mentaiko, butter and soy sauce in a bowl, then toss with hot pasta and a splash of pasta water.","Top with bacon and nori. Swap half the pasta for shirataki noodles to save about 130 kcal."],
+    ["Serves 1"]),
 ];
 
 // ── EDIT MODAL ────────────────────────────────────────────────────────────────
@@ -849,8 +883,15 @@ export default function App() {
   const [recipes,setRecipes]=useState(()=>{
   try {
     const saved = localStorage.getItem("recipes");
-    return saved ? JSON.parse(saved) : INITIAL_RECIPES;
-  } catch { return INITIAL_RECIPES; }
+    if(!saved){ try{localStorage.setItem("starterV","1");}catch{} return [...INITIAL_RECIPES,...STARTER_RECIPES]; }
+    const list=JSON.parse(saved);
+    if(localStorage.getItem("starterV")!=="1"){
+      const have=new Set(list.map(r=>r.id));
+      localStorage.setItem("starterV","1");
+      return [...list,...STARTER_RECIPES.filter(r=>!have.has(r.id))];
+    }
+    return list;
+  } catch { return [...INITIAL_RECIPES,...STARTER_RECIPES]; }
 });
 const [weeklyPlan,setWeeklyPlan]=useState(()=>{
   try {
@@ -878,6 +919,7 @@ function saveRecipe(r){setRecipes(prev=>[...prev,{...r,tags:[...(r.tags||[]),"Cu
 
   const NAV=[
     {id:"discover",icon:"🥗",label:"Discover"},
+    {id:"menu",icon:"🍱",label:"Menu"},
     {id:"planner",icon:"📅",label:"Planner"},
     {id:"shopping",icon:"🛒",label:"Shop"},
     {id:"myrecipes",icon:"📖",label:"Mine"},
@@ -903,6 +945,7 @@ function saveRecipe(r){setRecipes(prev=>[...prev,{...r,tags:[...(r.tags||[]),"Cu
         {/* Main content */}
         <main className="main">
           {view==="discover"&&<DiscoverView recipes={recipes} onView={setSelectedRecipe} onAddToPlanner={r=>{setView("planner");}} onEdit={setEditingRecipe}/>}
+          {view==="menu"&&<MenuView recipes={recipes} onSaveRecipe={saveRecipe} weeklyPlan={weeklyPlan} setWeeklyPlan={setWeeklyPlan} toast={setToast} goPlanner={()=>setView("planner")}/>}
           {view==="planner"&&<PlannerView recipes={recipes} weeklyPlan={weeklyPlan} setWeeklyPlan={setWeeklyPlan} onShowShopping={()=>setView("shopping")}/>}
           {view==="shopping"&&<ShoppingView weeklyPlan={weeklyPlan}/>}
           {view==="myrecipes"&&<MyRecipesView recipes={recipes} onView={setSelectedRecipe} onAddToPlanner={r=>{setView("planner");}} onEdit={setEditingRecipe}/>}
